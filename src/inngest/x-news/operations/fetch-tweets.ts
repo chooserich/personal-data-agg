@@ -2,17 +2,18 @@ import {
   searchTweets,
   searchTweetsPaginated,
   type Tweet,
+  type SearchKey,
 } from "../services/twitterapi-io";
 
 interface FetchTweetsForSourcesParams {
-  apiKey: string;
+  apiKey: SearchKey;
   sources: string[];
   batchSize?: number;
   delayMs?: number;
 }
 
 interface FetchTweetsForKeywordQueryParams {
-  apiKey: string;
+  apiKey: SearchKey;
   query: string;
   pages?: number;
 }

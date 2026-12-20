@@ -1,4 +1,5 @@
-const API_BASE = "https://api.twitterapi.io/twitter";
+// Existing callers passing a string always use the original host.
+export type SearchKey = string | { blipbirdApiKey: string };
 
 interface TweetAuthor {
   userName?: string;
@@ -73,6 +74,8 @@ export interface SearchResult {
 }
 
 interface SearchApiResponse {
+  status?: string;
+  has_next_page?: boolean;
   tweets?: Tweet[];
   next_cursor?: string | null;
 }
@@ -99,39 +102,50 @@ export interface TweetRow {
 }
 
 export async function searchTweets(
-  apiKey: string,
+  apiKey: SearchKey,
   query: string,
   cursor?: string | null
 ): Promise<SearchResult> {
   const params = new URLSearchParams({ query, queryType: "Latest" });
   if (cursor) params.set("cursor", cursor);
 
-  const resp = await fetch(`${API_BASE}/tweet/advanced_search?${params}`, {
-    headers: { "X-API-Key": apiKey },
+  const legacy = typeof apiKey === "string";
+  const host = legacy ? "api.twitterapi.io" : "api.blipbird.com";
+  const resp = await fetch(`https://${host}/twitter/tweet/advanced_search?${params}`, {
+    redirect: "error",
+    headers: { "X-API-Key": legacy ? apiKey : apiKey.blipbirdApiKey },
     signal: AbortSignal.timeout(30000),
   });
 
   if (!resp.ok) {
-    const text = await resp.text();
-    throw new Error(`Twitter API ${resp.status}: ${text}`);
+    if (legacy && resp.status === 410) throw new Error("TwitterAPI.io has shut down (410)");
+    throw new Error(`X search on ${host} returned HTTP ${resp.status}`);
   }
 
   const data = (await resp.json()) as SearchApiResponse;
-  return { tweets: data.tweets || [], cursor: data.next_cursor || null };
+  if (data.status === "error" || !Array.isArray(data.tweets)) {
+    throw new Error("Invalid X search response");
+  }
+  return {
+    tweets: data.tweets,
+    cursor: data.has_next_page === false ? null : data.next_cursor || null,
+  };
 }
 
 export async function searchTweetsPaginated(
-  apiKey: string,
+  apiKey: SearchKey,
   query: string,
   pages = 1
 ): Promise<Tweet[]> {
   const allTweets: Tweet[] = [];
   let cursor: string | null = null;
+  const seen = new Set<string>();
 
   for (let p = 0; p < pages; p++) {
     const result = await searchTweets(apiKey, query, cursor);
     allTweets.push(...result.tweets);
-    if (!result.cursor) break;
+    if (!result.cursor || seen.has(result.cursor)) break;
+    seen.add(result.cursor);
     cursor = result.cursor;
     if (p < pages - 1) await new Promise((r) => setTimeout(r, 5500));
   }
