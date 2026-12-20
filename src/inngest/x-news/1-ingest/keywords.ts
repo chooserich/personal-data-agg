@@ -3,7 +3,7 @@ import { recordFunctionRun } from "../../run-status";
 import {
   tweetToRow,
 } from "../services/twitterapi-io";
-import { getRequiredEnv } from "../utils/env";
+import { xSearchCredentials } from "../utils/env";
 import { dedupeTweetsById } from "../utils/tweets";
 import { fetchTweetsForKeywordQuery } from "../operations/fetch-tweets";
 import {
@@ -32,7 +32,7 @@ export const xKeywordScan = inngest.createFunction(
       });
 
       const allTweets = await step.run("search-keywords", async () => {
-        const apiKey = getRequiredEnv("TWITTERAPI_IO_KEY");
+        const apiKey = xSearchCredentials();
         const results = await Promise.all(
           queries.map((query) =>
             fetchTweetsForKeywordQuery({ apiKey, query, pages: 2 })

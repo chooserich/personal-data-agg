@@ -3,7 +3,7 @@ import { recordFunctionRun } from "../../run-status";
 import {
   tweetToRow,
 } from "../services/twitterapi-io";
-import { getRequiredEnv } from "../utils/env";
+import { xSearchCredentials } from "../utils/env";
 import { dedupeTweetsById } from "../utils/tweets";
 import { fetchTweetsForSources } from "../operations/fetch-tweets";
 import {
@@ -35,7 +35,7 @@ export const xNewsIngest = inngest.createFunction(
       });
 
       const fetched = await step.run("fetch-tweets", async () => {
-        const apiKey = getRequiredEnv("TWITTERAPI_IO_KEY");
+        const apiKey = xSearchCredentials();
         return fetchTweetsForSources({
           apiKey,
           sources,

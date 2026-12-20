@@ -181,3 +181,13 @@ create table if not exists ingestion_runs (
   error_message text
 );
 ```
+
+### X news ingestion after TwitterAPI.io shutdown
+
+To opt both news jobs into live Blipbird search, set `X_NEWS_PROVIDER=blipbird`
+and `BLIPBIRD_API_KEY` on the worker in place of `TWITTERAPI_IO_KEY`. Restart
+the worker. The 15-minute account scan reads one page per eight handles.
+The hourly keyword scan reads up to two pages per query. Results before
+deduplication can incur charges and Inngest retries can repeat reads.
+Remove the selector and restore the old configuration to undo the change.
+Other X jobs, including the separate posts service, are unchanged.
